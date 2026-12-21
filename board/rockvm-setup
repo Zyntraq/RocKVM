@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+fail() { printf '%s\n' "$*" >&2; exit 1; }
+[[ $EUID == 0 ]] || fail "Run with sudo."
+[[ $# -le 1 ]] || fail "Usage: sudo rockvm-setup [capture-device]"
+[[ -e /sys/class/udc/ff580000.usb ]] ||
+    fail "USB device mode is unavailable. Check the RocKVM overlay and reboot."
+
+if [[ $# == 0 ]]; then
+    shopt -s nullglob
+    captures=(/dev/v4l/by-id/*-video-index0)
+    if [[ ${#captures[@]} == 0 ]]; then
+        captures=(/dev/v4l/by-path/*-video-index0)
+    fi
+    if [[ ${#captures[@]} != 1 ]]; then
+        printf '%s\n' 'Connect one USB capture dongle, or pass its exact path:'
+        printf '  %s\n' "${captures[@]}"
+        exit 1
+    fi
+    set -- "${captures[0]}"
+fi
+
+capture=$1
+[[ $capture =~ ^/dev/v4l/by-(id|path)/[a-zA-Z0-9._:+-]+-video-index0$ && -c $capture ]] ||
+    fail "Choose an existing /dev/v4l/by-id or /dev/v4l/by-path video-index0 device."
+formats=$(v4l2-ctl --device="$capture" --list-formats-ext) ||
+    fail "Cannot open the selected capture card."
+grep -q "'MJPG'" <<<"$formats" || fail "This profile requires an MJPEG capture mode."
+
+printf 'SUBSYSTEM=="video4linux", KERNEL=="video[0-9]*", SYMLINK=="%s", SYMLINK+="kvmd-video"\n' "${capture#/dev/}" +    >/etc/udev/rules.d/99-rockvm-video.rules
+udevadm control --reload-rules
+capture_node=$(basename "$(readlink -f "$capture")")
+udevadm trigger --settle --action=add --subsystem-match=video4linux --sysname-match="$capture_node"
+[[ /dev/kvmd-video -ef $capture ]] || fail "udev did not select the requested capture device."
+
+if [[ ! -s /etc/kvmd/htpasswd ]]; then
+    printf '%s\n' 'Set the browser password for the PiKVM admin account.'
+    /opt/rockvm/venv/bin/kvmd-htpasswd add admin -q
+    chown root:kvmd /etc/kvmd/htpasswd
+    chmod 0640 /etc/kvmd/htpasswd
+fi
+
+modprobe libcomposite
+systemctl enable --now rockvm.service rockvm-web.service
+printf '%s\n' "RocKVM is ready. Open http://<board-ip>/ on your LAN and sign in as admin."

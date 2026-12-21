@@ -1,0 +1,22 @@
+/dts-v1/;
+/plugin/;
+
+/ {
+    compatible = "firefly,roc-rk3328-cc";
+
+    fragment@0 {
+        target-path = "/usb@ff580000";
+        __overlay__ {
+            dr_mode = "peripheral";
+            status = "okay";
+        };
+    };
+
+    // Header pins 11 and 13 are shared with I2S1.
+    fragment@1 {
+        target = <&i2s1>;
+        __overlay__ {
+            status = "disabled";
+        };
+    };
+};

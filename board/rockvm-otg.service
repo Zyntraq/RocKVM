@@ -1,0 +1,12 @@
+[Unit]
+Description=RocKVM USB keyboard and mouse gadget
+Requires=sys-kernel-config.mount
+After=systemd-modules-load.service sys-kernel-config.mount systemd-tmpfiles-setup.service
+Before=rockvm.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=/usr/sbin/modprobe libcomposite
+ExecStart=/opt/rockvm/venv/bin/kvmd-otg start
+ExecStop=/opt/rockvm/venv/bin/kvmd-otg stop

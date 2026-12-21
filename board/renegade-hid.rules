@@ -1,0 +1,3 @@
+SUBSYSTEM=="hidg", KERNEL=="hidg0", GROUP="kvmd", MODE="0660", SYMLINK+="kvmd-hid-keyboard"
+SUBSYSTEM=="hidg", KERNEL=="hidg1", GROUP="kvmd", MODE="0660", SYMLINK+="kvmd-hid-mouse"
+SUBSYSTEM=="hidg", KERNEL=="hidg2", GROUP="kvmd", MODE="0660", SYMLINK+="kvmd-hid-mouse-alt"

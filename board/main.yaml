@@ -1,0 +1,66 @@
+kvmd:
+    hid:
+        type: otg
+    atx:
+        type: disabled
+    msd:
+        type: disabled
+    gpio:
+        drivers:
+            renegade:
+                type: gpio
+                device: /run/kvmd/renegade-gpio2
+        scheme:
+            power:
+                driver: renegade
+                pin: 20
+                mode: output
+                initial: false
+                switch: false
+                pulse:
+                    delay: 0.25
+                    min_delay: 0.25
+                    max_delay: 0.25
+            reset:
+                driver: renegade
+                pin: 21
+                mode: output
+                initial: false
+                switch: false
+                pulse:
+                    delay: 0.25
+                    min_delay: 0.25
+                    max_delay: 0.25
+        view:
+            header:
+                title: "PC buttons"
+            table:
+                - ["power|confirm|Power"]
+                - ["reset|confirm|Reset"]
+    streamer:
+        quality: 0
+        resolution:
+            default: 1280x720
+            available: [1280x720, 640x480, 1920x1080]
+        desired_fps:
+            default: 15
+            max: 30
+        cmd:
+            - /opt/rockvm/bin/ustreamer
+            - --device=/dev/kvmd-video
+            - --format=mjpeg
+            - --resolution={resolution}
+            - --desired-fps={desired_fps}
+            - --drop-same-frames=30
+            - --unix={unix}
+            - --unix-rm
+            - --unix-mode=0660
+            - --exit-on-parent-death
+            - --process-name-prefix={process_name_prefix}
+            - --notify-parent
+            - --no-log-colors
+otg:
+    udc: ff580000.usb
+    manufacturer: RocKVM
+    product: Renegade Keyboard and Mouse
+    max_power: 50
